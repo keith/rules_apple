@@ -484,7 +484,8 @@ def _bundle_post_process_and_sign(
         process_and_sign_template,
         provisioning_profile,
         rule_descriptor,
-        rule_label):
+        rule_label,
+        signing_certificate = None):
     """Bundles, post-processes and signs the files in partial_outputs.
 
     Args:
@@ -535,6 +536,9 @@ def _bundle_post_process_and_sign(
         if provisioning_profile:
             extra_input_files.append(provisioning_profile)
 
+        if signing_certificate:
+            extra_input_files.append(signing_certificate)
+
         # TODO(b/149874635): Don't pass frameworks_path unless the rule has it (*_application).
         codesigning_command = codesigning_support.codesigning_command(
             codesigningtool = apple_mac_toolchain_info.codesigningtool.executable,
@@ -546,6 +550,7 @@ def _bundle_post_process_and_sign(
             rule_descriptor = rule_descriptor,
             signed_frameworks = transitive_signed_frameworks,
             codesignopts = codesignopts,
+            signing_certificate = signing_certificate,
         )
 
         _bundle_partial_outputs_files(
@@ -625,6 +630,7 @@ def _bundle_post_process_and_sign(
             provisioning_profile = provisioning_profile,
             rule_descriptor = rule_descriptor,
             signed_frameworks = transitive_signed_frameworks,
+            signing_certificate = signing_certificate,
         )
 
         has_different_embedding_archive = outputs.has_different_embedding_archive(
@@ -696,6 +702,7 @@ def _bundle_post_process_and_sign(
                 provisioning_profile = provisioning_profile,
                 rule_descriptor = rule_descriptor,
                 signed_frameworks = transitive_signed_frameworks,
+                signing_certificate = signing_certificate,
             )
 
 def _process(
@@ -720,7 +727,8 @@ def _process(
         process_and_sign_template,
         provisioning_profile = None,
         rule_descriptor,
-        rule_label):
+        rule_label,
+        signing_certificate = None):
     """Processes a list of partials that provide the files to be bundled.
 
     Args:
@@ -790,6 +798,7 @@ def _process(
             provisioning_profile = provisioning_profile,
             rule_descriptor = rule_descriptor,
             rule_label = rule_label,
+            signing_certificate = signing_certificate,
         )
         transitive_output_files = [depset([output_archive])]
     else:

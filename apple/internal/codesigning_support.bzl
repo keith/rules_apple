@@ -91,6 +91,54 @@ def _preferred_codesigning_identity(platform_prerequisites):
             return build_settings.signing_certificate_name
     return None
 
+def _xcsigning_command_for_path(
+        *,
+        entitlements_file,
+        path_to_sign,
+        signing_certificate,
+        shell_quote = True):
+    """Returns the shell command line for signing a single path with `xcsigningtool`.
+
+    The path is signed by invoking `xcrun xcsigningtool sign -path <p> -certificate <c>` (with an
+    optional `-entitlements <e>`). Directory paths (frameworks roots) are walked in the shell so
+    each contained bundle is signed individually, mirroring the recursion the standard
+    `codesigningtool` wrapper performs around `/usr/bin/codesign`.
+    """
+    maybe_quote = shell.quote if shell_quote else _no_op
+    maybe_double_quote = _double_quote if shell_quote else _no_op
+
+    base_cmd = ["/usr/bin/xcrun", "xcsigningtool", "sign"]
+    base_cmd.extend(["-certificate", maybe_quote(signing_certificate.path)])
+    if path_to_sign.use_entitlements and entitlements_file:
+        base_cmd.extend(["-entitlements", maybe_quote(entitlements_file.path)])
+
+    if not path_to_sign.is_directory:
+        cmd = list(base_cmd)
+        cmd.extend(["-path", maybe_double_quote(path_to_sign.path)])
+        return " ".join(cmd)
+
+    # Directory path: sign each non-hidden entry, skipping anything in the
+    # already-signed list. The directory path always ends in "/".
+    base_cmd_str = " ".join(base_cmd)
+    skip_test = ""
+    for signed_framework in path_to_sign.signed_frameworks:
+        skip_test += "    if [[ \"$entry\" == {prefix}* ]]; then continue; fi\n".format(
+            prefix = maybe_double_quote(signed_framework),
+        )
+    return (
+        "for entry in {dir}*; do\n" +
+        "    [[ -e \"$entry\" ]] || continue\n" +
+        "    base=$(basename \"$entry\")\n" +
+        "    case \"$base\" in .*) continue ;; esac\n" +
+        "{skip_test}" +
+        "    {base_cmd} -path \"$entry\"\n" +
+        "done"
+    ).format(
+        dir = maybe_double_quote(path_to_sign.path),
+        skip_test = skip_test,
+        base_cmd = base_cmd_str,
+    )
+
 def _codesign_args_for_path(
         *,
         codesignopts,
@@ -236,7 +284,8 @@ def _signing_command_lines(
         entitlements_file,
         paths_to_sign,
         platform_prerequisites,
-        provisioning_profile):
+        provisioning_profile,
+        signing_certificate = None):
     """Returns a multi-line string with codesign invocations for the bundle.
 
     For any signing identity other than ad hoc, the identity is verified as being
@@ -251,6 +300,9 @@ def _signing_command_lines(
           paths that should be code-signed.
       platform_prerequisites: Struct containing information on the platform being targeted.
       provisioning_profile: The provisioning profile file. May be `None`.
+      signing_certificate: A `File` for the certificate to sign with via `xcsigningtool`. When
+          provided, signing goes through `xcrun xcsigningtool sign ...` instead of the standard
+          `codesign` flow and `codesigningtool`/`provisioning_profile` are not consulted.
 
     Returns:
       A multi-line string with codesign invocations for the bundle.
@@ -261,6 +313,13 @@ def _signing_command_lines(
     # this remains the case, we do have to split the "paths to sign" between multiple invocations
     # of codesign.
     for path_to_sign in paths_to_sign:
+        if signing_certificate:
+            commands.append(_xcsigning_command_for_path(
+                entitlements_file = entitlements_file,
+                path_to_sign = path_to_sign,
+                signing_certificate = signing_certificate,
+            ))
+            continue
         codesign_command = [codesigningtool.path]
         codesign_command.extend(_codesign_args_for_path(
             entitlements_file = entitlements_file,
@@ -320,7 +379,7 @@ def _should_sign_simulator_bundles(
         default = True,
     )
 
-def _should_sign_bundles(*, provisioning_profile, rule_descriptor, features):
+def _should_sign_bundles(*, provisioning_profile, rule_descriptor, features, signing_certificate = None):
     should_sign_bundles = True
 
     codesigning_exceptions = rule_descriptor.codesigning_exceptions
@@ -328,9 +387,9 @@ def _should_sign_bundles(*, provisioning_profile, rule_descriptor, features):
         should_sign_bundles = False
     elif (codesigning_exceptions ==
           rule_support.codesigning_exceptions.sign_with_provisioning_profile):
-        # If the rule doesn't have a provisioning profile, do not sign the binary or its
-        # frameworks.
-        if (not provisioning_profile and
+        # If the rule doesn't have a provisioning profile (or an `xcsigningtool` certificate), do
+        # not sign the binary or its frameworks.
+        if (not provisioning_profile and not signing_certificate and
             "apple.codesign_frameworks_without_provisioning_profile" not in features):
             should_sign_bundles = False
     elif codesigning_exceptions == rule_support.codesigning_exceptions.skip_signing:
@@ -348,7 +407,8 @@ def _codesigning_args(
         is_framework = False,
         platform_prerequisites,
         provisioning_profile,
-        rule_descriptor):
+        rule_descriptor,
+        signing_certificate = None):
     """Returns a set of codesigning arguments to be passed to the codesigning tool.
 
     Args:
@@ -359,14 +419,20 @@ def _codesigning_args(
         platform_prerequisites: Struct containing information on the platform being targeted.
         provisioning_profile: File for the provisioning profile.
         rule_descriptor: A rule descriptor for platform and product types from the rule context.
+        signing_certificate: A `File` for the certificate to sign with via `xcsigningtool`. When
+            provided, the returned command signs through `xcrun xcsigningtool sign ...` instead of
+            the codesigningtool wrapper.
 
     Returns:
-        A list containing the arguments to pass to the codesigning tool.
+        A list containing the arguments to pass to the codesigning tool, or, when
+        `signing_certificate` is set, a single-element list whose value is the full
+        `xcrun xcsigningtool sign ...` shell command.
     """
     should_sign_bundles = _should_sign_bundles(
         provisioning_profile = provisioning_profile,
         rule_descriptor = rule_descriptor,
         features = features,
+        signing_certificate = signing_certificate,
     )
     if not should_sign_bundles:
         return []
@@ -381,6 +447,19 @@ def _codesigning_args(
     # We need to re-sign imported frameworks
     if not is_framework and not is_device and not should_sign_sim_bundles:
         return []
+
+    if signing_certificate:
+        # The imported dynamic framework processor consumes the returned values as
+        # `codesign`-style flags. When `xcsigningtool` is in use we skip signing here and let the
+        # outer bundle-level pass sign frameworks while it walks the Frameworks/ directory.
+        if is_framework:
+            return []
+        return [_xcsigning_command_for_path(
+            entitlements_file = entitlements,
+            path_to_sign = _path_to_sign(path = full_archive_path),
+            signing_certificate = signing_certificate,
+            shell_quote = False,
+        )]
 
     _validate_provisioning_profile(
         platform_prerequisites = platform_prerequisites,
@@ -408,7 +487,8 @@ def _codesigning_command(
         platform_prerequisites,
         provisioning_profile,
         rule_descriptor,
-        signed_frameworks):
+        signed_frameworks,
+        signing_certificate = None):
     """Returns a codesigning command that includes framework embedded bundles.
 
     Args:
@@ -422,6 +502,8 @@ def _codesigning_command(
         provisioning_profile: File for the provisioning profile.
         rule_descriptor: A rule descriptor for platform and product types from the rule context.
         signed_frameworks: A depset containing each framework that has already been signed.
+        signing_certificate: Optional `File` for the certificate used by `xcsigningtool`. When set,
+            signing is performed via `xcrun xcsigningtool sign ...` instead of `codesign`.
 
     Returns:
         A string containing the codesigning commands.
@@ -430,15 +512,17 @@ def _codesigning_command(
         provisioning_profile = provisioning_profile,
         rule_descriptor = rule_descriptor,
         features = features,
+        signing_certificate = signing_certificate,
     )
     if not should_sign_bundles:
         return ""
 
-    _validate_provisioning_profile(
-        platform_prerequisites = platform_prerequisites,
-        provisioning_profile = provisioning_profile,
-        rule_descriptor = rule_descriptor,
-    )
+    if not signing_certificate:
+        _validate_provisioning_profile(
+            platform_prerequisites = platform_prerequisites,
+            provisioning_profile = provisioning_profile,
+            rule_descriptor = rule_descriptor,
+        )
     paths_to_sign = []
     is_device = platform_prerequisites.platform.is_device
 
@@ -480,6 +564,7 @@ def _codesigning_command(
         platform_prerequisites = platform_prerequisites,
         provisioning_profile = provisioning_profile,
         codesignopts = codesignopts,
+        signing_certificate = signing_certificate,
     )
 
 def _generate_codesigning_dossier_action(
@@ -594,7 +679,8 @@ def _post_process_and_sign_archive_action(
         process_and_sign_template,
         provisioning_profile,
         rule_descriptor,
-        signed_frameworks):
+        signed_frameworks,
+        signing_certificate = None):
     """Post-processes and signs an archived bundle.
 
     Args:
@@ -620,6 +706,8 @@ def _post_process_and_sign_archive_action(
       provisioning_profile: The provisioning profile file. May be `None`.
       rule_descriptor: A rule descriptor for platform and product types from the rule context.
       signed_frameworks: Depset containing each framework that has already been signed.
+      signing_certificate: Optional `File` for the certificate used by `xcsigningtool`. When set,
+          signing goes through `xcrun xcsigningtool sign ...` instead of `codesign`.
     """
     input_files = [input_archive]
     processing_tools = []
@@ -641,18 +729,24 @@ def _post_process_and_sign_archive_action(
         provisioning_profile = provisioning_profile,
         rule_descriptor = rule_descriptor,
         signed_frameworks = signed_frameworks,
+        signing_certificate = signing_certificate,
     )
     if signing_command_lines:
-        processing_tools.append(codesigningtool)
-        if entitlements:
-            input_files.append(entitlements)
-        if provisioning_profile:
-            input_files.append(provisioning_profile)
-            if platform_prerequisites.platform.is_device:
-                # Added so that the output of this action is not cached
-                # remotely, in case multiple developers sign the same artifact
-                # with different identities.
-                execution_requirements["no-remote"] = "1"
+        if signing_certificate:
+            input_files.append(signing_certificate)
+            if entitlements:
+                input_files.append(entitlements)
+        else:
+            processing_tools.append(codesigningtool)
+            if entitlements:
+                input_files.append(entitlements)
+            if provisioning_profile:
+                input_files.append(provisioning_profile)
+                if platform_prerequisites.platform.is_device:
+                    # Added so that the output of this action is not cached
+                    # remotely, in case multiple developers sign the same artifact
+                    # with different identities.
+                    execution_requirements["no-remote"] = "1"
 
     ipa_post_processor_path = ""
     if ipa_post_processor:
@@ -756,7 +850,8 @@ def _sign_binary_action(
         output_binary,
         platform_prerequisites,
         provisioning_profile,
-        rule_descriptor):
+        rule_descriptor,
+        signing_certificate = None):
     """Signs the input binary file, copying it into the given output binary file.
 
     Args:
@@ -769,12 +864,16 @@ def _sign_binary_action(
       platform_prerequisites: Struct containing information on the platform being targeted.
       provisioning_profile: The provisioning profile file. May be `None`.
       rule_descriptor: A rule descriptor for platform and product types from the rule context.
+      signing_certificate: Optional `File` for the certificate used by `xcsigningtool`. When set,
+          signing goes through `xcrun xcsigningtool sign ...` instead of `codesign` and the
+          codesigningtool/provisioning profile are not consulted.
     """
-    _validate_provisioning_profile(
-        platform_prerequisites = platform_prerequisites,
-        provisioning_profile = provisioning_profile,
-        rule_descriptor = rule_descriptor,
-    )
+    if not signing_certificate:
+        _validate_provisioning_profile(
+            platform_prerequisites = platform_prerequisites,
+            provisioning_profile = provisioning_profile,
+            rule_descriptor = rule_descriptor,
+        )
 
     # It's not hermetic to sign the binary that was built by the apple_binary
     # target that this rule takes as an input, so we copy it and then execute the
@@ -787,6 +886,7 @@ def _sign_binary_action(
         platform_prerequisites = platform_prerequisites,
         provisioning_profile = provisioning_profile,
         codesignopts = codesignopts,
+        signing_certificate = signing_certificate,
     )
 
     execution_requirements = {
@@ -794,11 +894,18 @@ def _sign_binary_action(
         # that live in $HOME.
         "no-sandbox": "1",
     }
-    if platform_prerequisites.platform.is_device and provisioning_profile:
+    if platform_prerequisites.platform.is_device and provisioning_profile and not signing_certificate:
         # Added so that the output of this action is not cached remotely,
         # in case multiple developers sign the same artifact with different
         # identities.
         execution_requirements["no-remote"] = "1"
+
+    extra_inputs = []
+    tools = []
+    if signing_certificate:
+        extra_inputs.append(signing_certificate)
+    else:
+        tools.append(codesigningtool)
 
     apple_support.run_shell(
         actions = actions,
@@ -809,10 +916,10 @@ def _sign_binary_action(
         ) + "\n" + signing_commands,
         env = shared_environment.default_env,
         execution_requirements = execution_requirements,
-        inputs = [input_binary] + codesign_inputs,
+        inputs = [input_binary] + codesign_inputs + extra_inputs,
         mnemonic = "SignBinary",
         outputs = [output_binary],
-        tools = [codesigningtool],
+        tools = tools,
         xcode_config = platform_prerequisites.xcode_version_config,
     )
 

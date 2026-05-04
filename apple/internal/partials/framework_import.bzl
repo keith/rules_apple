@@ -61,6 +61,7 @@ def _framework_import_partial_impl(
         platform_prerequisites,
         provisioning_profile,
         rule_descriptor,
+        signing_certificate,
         targets,
         targets_to_avoid):
     """Implementation for the framework import file processing partial."""
@@ -169,6 +170,7 @@ def _framework_import_partial_impl(
             is_framework = True,
             platform_prerequisites = platform_prerequisites,
             provisioning_profile = provisioning_profile,
+            signing_certificate = signing_certificate,
             rule_descriptor = rule_descriptor,
         )
         if codesign_args:
@@ -197,6 +199,9 @@ def _framework_import_partial_impl(
                 # remotely, in case multiple developers sign the same artifact
                 # with different identities.
                 execution_requirements["no-remote"] = "1"
+        if codesign_args and signing_certificate:
+            input_files.append(signing_certificate)
+            execution_requirements = {"no-sandbox": "1"}
 
         apple_support.run(
             actions = actions,
@@ -232,6 +237,7 @@ def framework_import_partial(
         platform_prerequisites,
         provisioning_profile,
         rule_descriptor,
+        signing_certificate = None,
         targets,
         targets_to_avoid = []):
     """Constructor for the framework import file processing partial.
@@ -266,6 +272,7 @@ def framework_import_partial(
         platform_prerequisites = platform_prerequisites,
         provisioning_profile = provisioning_profile,
         rule_descriptor = rule_descriptor,
+        signing_certificate = signing_certificate,
         targets = targets,
         targets_to_avoid = targets_to_avoid,
     )

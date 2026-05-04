@@ -8,6 +8,7 @@ load(
 load(
     "//apple/internal:apple_toolchains.bzl",
     "apple_mac_tools_toolchain",
+    "apple_xcsigning_toolchain",
     "apple_xplat_tools_toolchain",
 )
 load(
@@ -46,6 +47,20 @@ toolchain(
     name = "apple_xplat_toolchain",
     toolchain = "xplat_tools_toolchain",
     toolchain_type = ":apple_xplat_toolchain_type",
+)
+
+# Discoverable toolchain type that lets users supply a default `signing_certificate` (consumed by
+# `xcsigningtool`) for all bundling rules. No default toolchain is registered: when no toolchain is
+# registered for this type, rules fall back to the standard `codesign` flow unless the
+# `signing_certificate` attribute is set explicitly on the target.
+toolchain_type(name = "apple_xcsigning_toolchain_type")
+
+# Convenience toolchain definition (intentionally unregistered) that exposes no certificate by
+# default. Users can register their own `apple_xcsigning_toolchain` instance with a non-empty
+# `signing_certificate` to enable `xcsigningtool` signing across all rules.
+apple_xcsigning_toolchain(
+    name = "default_xcsigning_toolchain",
+    visibility = ["//visibility:public"],
 )
 
 apple_xplat_tools_toolchain(

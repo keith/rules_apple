@@ -198,10 +198,12 @@ def _watchos_framework_impl(ctx):
     )
     predeclared_outputs = ctx.outputs
     provisioning_profile = ctx.file.provisioning_profile
+    signing_certificate = apple_toolchain_utils.signing_certificate_from_ctx(ctx)
     resource_deps = ctx.attr.deps + ctx.attr.resources
     signed_frameworks = []
     if codesigning_support.should_sign_bundles(
         provisioning_profile = provisioning_profile,
+        signing_certificate = signing_certificate,
         rule_descriptor = rule_descriptor,
         features = features,
     ):
@@ -397,6 +399,7 @@ def _watchos_framework_impl(ctx):
         predeclared_outputs = predeclared_outputs,
         process_and_sign_template = apple_mac_toolchain_info.process_and_sign_template,
         provisioning_profile = provisioning_profile,
+        signing_certificate = signing_certificate,
         rule_descriptor = rule_descriptor,
         rule_label = label,
     )
@@ -474,6 +477,7 @@ def _watchos_dynamic_framework_impl(ctx):
     )
     predeclared_outputs = ctx.outputs
     provisioning_profile = ctx.file.provisioning_profile
+    signing_certificate = apple_toolchain_utils.signing_certificate_from_ctx(ctx)
     resource_deps = ctx.attr.deps + ctx.attr.resources
     top_level_infoplists = resources.collect(
         attr = ctx.attr,
@@ -492,6 +496,7 @@ def _watchos_dynamic_framework_impl(ctx):
     signed_frameworks = []
     if codesigning_support.should_sign_bundles(
         provisioning_profile = ctx.file.provisioning_profile,
+        signing_certificate = apple_toolchain_utils.signing_certificate_from_ctx(ctx),
         rule_descriptor = rule_descriptor,
         features = features,
     ):
@@ -675,6 +680,7 @@ def _watchos_dynamic_framework_impl(ctx):
         predeclared_outputs = predeclared_outputs,
         process_and_sign_template = apple_mac_toolchain_info.process_and_sign_template,
         provisioning_profile = provisioning_profile,
+        signing_certificate = signing_certificate,
         rule_descriptor = rule_descriptor,
         rule_label = label,
     )
@@ -808,6 +814,7 @@ Please add a `watchos_extension` to this target `extensions` attribute.
     )
     predeclared_outputs = ctx.outputs
     provisioning_profile = ctx.file.provisioning_profile
+    signing_certificate = apple_toolchain_utils.signing_certificate_from_ctx(ctx)
     resource_deps = ctx.attr.resources
     top_level_infoplists = resources.collect(
         attr = ctx.attr,
@@ -1011,6 +1018,7 @@ reproducible error case.".format(
         predeclared_outputs = predeclared_outputs,
         process_and_sign_template = apple_mac_toolchain_info.process_and_sign_template,
         provisioning_profile = provisioning_profile,
+        signing_certificate = signing_certificate,
         rule_descriptor = rule_descriptor,
         rule_label = label,
     )
@@ -1113,6 +1121,7 @@ def _watchos_extension_impl(ctx):
     )
     predeclared_outputs = ctx.outputs
     provisioning_profile = ctx.file.provisioning_profile
+    signing_certificate = apple_toolchain_utils.signing_certificate_from_ctx(ctx)
     resource_deps = ctx.attr.deps + ctx.attr.resources
     top_level_infoplists = resources.collect(
         attr = ctx.attr,
@@ -1293,6 +1302,7 @@ def _watchos_extension_impl(ctx):
             label_name = label.name,
             platform_prerequisites = platform_prerequisites,
             provisioning_profile = provisioning_profile,
+            signing_certificate = signing_certificate,
             rule_descriptor = rule_descriptor,
             targets = ctx.attr.deps + ctx.attr.extensions + ctx.attr.frameworks,
         ),
@@ -1362,6 +1372,7 @@ def _watchos_extension_impl(ctx):
         predeclared_outputs = predeclared_outputs,
         process_and_sign_template = apple_mac_toolchain_info.process_and_sign_template,
         provisioning_profile = provisioning_profile,
+        signing_certificate = signing_certificate,
         rule_descriptor = rule_descriptor,
         rule_label = label,
     )
@@ -1609,6 +1620,7 @@ delegate is referenced in the single-target `watchos_application`'s `deps`.
     )
     predeclared_outputs = ctx.outputs
     provisioning_profile = ctx.file.provisioning_profile
+    signing_certificate = apple_toolchain_utils.signing_certificate_from_ctx(ctx)
     resource_deps = ctx.attr.deps + ctx.attr.resources
     top_level_infoplists = resources.collect(
         attr = ctx.attr,
@@ -1760,6 +1772,7 @@ delegate is referenced in the single-target `watchos_application`'s `deps`.
             label_name = label.name,
             platform_prerequisites = platform_prerequisites,
             provisioning_profile = provisioning_profile,
+            signing_certificate = signing_certificate,
             rule_descriptor = rule_descriptor,
             targets = embeddable_targets,
         ),
@@ -1828,6 +1841,7 @@ delegate is referenced in the single-target `watchos_application`'s `deps`.
         predeclared_outputs = predeclared_outputs,
         process_and_sign_template = apple_mac_toolchain_info.process_and_sign_template,
         provisioning_profile = provisioning_profile,
+        signing_certificate = signing_certificate,
         rule_descriptor = rule_descriptor,
         rule_label = label,
     )

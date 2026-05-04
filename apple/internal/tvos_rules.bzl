@@ -191,6 +191,7 @@ def _tvos_application_impl(ctx):
     )
     predeclared_outputs = ctx.outputs
     provisioning_profile = ctx.file.provisioning_profile
+    signing_certificate = apple_toolchain_utils.signing_certificate_from_ctx(ctx)
     resource_deps = ctx.attr.deps + ctx.attr.resources
     swift_dylib_dependencies = ctx.attr.extensions + ctx.attr.frameworks
     top_level_infoplists = resources.collect(
@@ -328,6 +329,7 @@ def _tvos_application_impl(ctx):
             label_name = label.name,
             platform_prerequisites = platform_prerequisites,
             provisioning_profile = provisioning_profile,
+            signing_certificate = signing_certificate,
             rule_descriptor = rule_descriptor,
             targets = ctx.attr.deps + embeddable_targets,
         ),
@@ -406,6 +408,7 @@ def _tvos_application_impl(ctx):
         predeclared_outputs = predeclared_outputs,
         process_and_sign_template = apple_mac_toolchain_info.process_and_sign_template,
         provisioning_profile = provisioning_profile,
+        signing_certificate = signing_certificate,
         rule_descriptor = rule_descriptor,
         rule_label = label,
     )
@@ -532,6 +535,7 @@ def _tvos_dynamic_framework_impl(ctx):
     )
     predeclared_outputs = ctx.outputs
     provisioning_profile = ctx.file.provisioning_profile
+    signing_certificate = apple_toolchain_utils.signing_certificate_from_ctx(ctx)
     resource_deps = ctx.attr.deps + ctx.attr.resources
     top_level_infoplists = resources.collect(
         attr = ctx.attr,
@@ -550,6 +554,7 @@ def _tvos_dynamic_framework_impl(ctx):
     signed_frameworks = []
     if codesigning_support.should_sign_bundles(
         provisioning_profile = ctx.file.provisioning_profile,
+        signing_certificate = apple_toolchain_utils.signing_certificate_from_ctx(ctx),
         rule_descriptor = rule_descriptor,
         features = features,
     ):
@@ -729,6 +734,7 @@ def _tvos_dynamic_framework_impl(ctx):
         predeclared_outputs = predeclared_outputs,
         process_and_sign_template = apple_mac_toolchain_info.process_and_sign_template,
         provisioning_profile = provisioning_profile,
+        signing_certificate = signing_certificate,
         rule_descriptor = rule_descriptor,
         rule_label = label,
     )
@@ -827,10 +833,12 @@ def _tvos_framework_impl(ctx):
     )
     predeclared_outputs = ctx.outputs
     provisioning_profile = ctx.file.provisioning_profile
+    signing_certificate = apple_toolchain_utils.signing_certificate_from_ctx(ctx)
     resource_deps = ctx.attr.deps + ctx.attr.resources
     signed_frameworks = []
     if codesigning_support.should_sign_bundles(
         provisioning_profile = provisioning_profile,
+        signing_certificate = signing_certificate,
         rule_descriptor = rule_descriptor,
         features = features,
     ):
@@ -1024,6 +1032,7 @@ def _tvos_framework_impl(ctx):
         predeclared_outputs = predeclared_outputs,
         process_and_sign_template = apple_mac_toolchain_info.process_and_sign_template,
         provisioning_profile = provisioning_profile,
+        signing_certificate = signing_certificate,
         rule_descriptor = rule_descriptor,
         rule_label = label,
     )
@@ -1092,6 +1101,7 @@ def _tvos_extension_impl(ctx):
     )
     predeclared_outputs = ctx.outputs
     provisioning_profile = ctx.file.provisioning_profile
+    signing_certificate = apple_toolchain_utils.signing_certificate_from_ctx(ctx)
     resource_deps = ctx.attr.deps + ctx.attr.resources
     top_level_infoplists = resources.collect(
         attr = ctx.attr,
@@ -1311,6 +1321,7 @@ def _tvos_extension_impl(ctx):
         predeclared_outputs = predeclared_outputs,
         process_and_sign_template = apple_mac_toolchain_info.process_and_sign_template,
         provisioning_profile = provisioning_profile,
+        signing_certificate = signing_certificate,
         rule_descriptor = rule_descriptor,
         rule_label = label,
     )

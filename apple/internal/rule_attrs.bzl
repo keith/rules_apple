@@ -431,6 +431,19 @@ optional for simulator builds as the simulator doesn't fully enforce entitlement
 required for device builds.
 """.format(profile_extension = profile_extension),
         ),
+        "signing_certificate": attr.label(
+            allow_single_file = True,
+            doc = """
+A certificate file to be used to sign the bundle through `xcsigningtool` (introduced in Xcode 11)
+instead of the standard `codesign` flow. When set, the bundle is signed by invoking
+`xcrun xcsigningtool sign -path <bundle> -certificate <cert> [-entitlements <ent>]` rather than
+using `/usr/bin/codesign`, so no signing identity needs to be present in a keychain.
+
+If unset, the value provided by a registered toolchain of type
+`@build_bazel_rules_apple//apple/internal:apple_xcsigning_toolchain_type` is used. The attribute
+takes precedence over the toolchain when both are present.
+""",
+        ),
     }
     if supports_capabilities:
         signing_attrs = dicts.add(signing_attrs, {
