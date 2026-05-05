@@ -438,10 +438,6 @@ A certificate file to be used to sign the bundle through `xcsigningtool` (introd
 instead of the standard `codesign` flow. When set, the bundle is signed by invoking
 `xcrun xcsigningtool sign -path <bundle> -certificate <cert> [-entitlements <ent>]` rather than
 using `/usr/bin/codesign`, so no signing identity needs to be present in a keychain.
-
-If unset, the value provided by a registered toolchain of type
-`@build_bazel_rules_apple//apple/internal:apple_xcsigning_toolchain_type` is used. The attribute
-takes precedence over the toolchain when both are present.
 """,
         ),
     }

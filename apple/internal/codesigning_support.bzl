@@ -285,7 +285,7 @@ def _signing_command_lines(
         paths_to_sign,
         platform_prerequisites,
         provisioning_profile,
-        signing_certificate = None):
+        signing_certificate):
     """Returns a multi-line string with codesign invocations for the bundle.
 
     For any signing identity other than ad hoc, the identity is verified as being
@@ -379,7 +379,7 @@ def _should_sign_simulator_bundles(
         default = True,
     )
 
-def _should_sign_bundles(*, provisioning_profile, rule_descriptor, features, signing_certificate = None):
+def _should_sign_bundles(*, provisioning_profile, rule_descriptor, features, signing_certificate):
     should_sign_bundles = True
 
     codesigning_exceptions = rule_descriptor.codesigning_exceptions
@@ -408,7 +408,7 @@ def _codesigning_args(
         platform_prerequisites,
         provisioning_profile,
         rule_descriptor,
-        signing_certificate = None):
+        signing_certificate):
     """Returns a set of codesigning arguments to be passed to the codesigning tool.
 
     Args:
@@ -488,7 +488,7 @@ def _codesigning_command(
         provisioning_profile,
         rule_descriptor,
         signed_frameworks,
-        signing_certificate = None):
+        signing_certificate):
     """Returns a codesigning command that includes framework embedded bundles.
 
     Args:
@@ -680,7 +680,7 @@ def _post_process_and_sign_archive_action(
         provisioning_profile,
         rule_descriptor,
         signed_frameworks,
-        signing_certificate = None):
+        signing_certificate):
     """Post-processes and signs an archived bundle.
 
     Args:
@@ -851,7 +851,7 @@ def _sign_binary_action(
         platform_prerequisites,
         provisioning_profile,
         rule_descriptor,
-        signing_certificate = None):
+        signing_certificate):
     """Signs the input binary file, copying it into the given output binary file.
 
     Args:

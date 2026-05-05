@@ -88,23 +88,6 @@ The files_to_run for a tool that acts as a wrapper for xcrun actions.
     },
 )
 
-AppleXcsigningToolchainInfo = provider(
-    doc = """
-Propagates a code signing certificate from a toolchain to bundling rules that support `xcsigningtool`.
-
-When a toolchain providing this info is registered for the `apple_xcsigning_toolchain_type`, all
-bundling rules will use the signing certificate it exposes (via `xcsigningtool`) when no explicit
-`signing_certificate` attribute is set on the target.
-""",
-    fields = {
-        "signing_certificate": """\
-A `File` for the certificate to pass to `xcsigningtool sign -certificate <path>`. May be `None` to
-indicate the toolchain does not supply a certificate (the rules will then fall back to standard
-`codesign`-based signing).
-""",
-    },
-)
-
 AppleXPlatToolsToolchainInfo = provider(
     doc = """
 Propagates information about an Apple toolchain to internal bundling rules that use the toolchain.
@@ -271,7 +254,6 @@ triplet.
 
 APPLE_XPLAT_TOOLCHAIN_TYPE = "//apple/internal:apple_xplat_toolchain_type"
 APPLE_XPLAT_EXEC_GROUP = "_xplat_tool_group"
-APPLE_XCSIGNING_TOOLCHAIN_TYPE = "//apple/internal:apple_xcsigning_toolchain_type"
 
 def _apple_xplat_tools_toolchain_impl(ctx):
     xplat_info = AppleXPlatToolsToolchainInfo(
@@ -346,56 +328,9 @@ def _use_apple_exec_group_toolchain():
     """
     groups = {}
     groups[APPLE_XPLAT_EXEC_GROUP] = exec_group(
-        toolchains = [
-            config_common.toolchain_type(APPLE_XPLAT_TOOLCHAIN_TYPE),
-            config_common.toolchain_type(APPLE_XCSIGNING_TOOLCHAIN_TYPE, mandatory = False),
-        ],
+        toolchains = [config_common.toolchain_type(APPLE_XPLAT_TOOLCHAIN_TYPE)],
     )
     return groups
-
-def _apple_xcsigning_toolchain_impl(ctx):
-    return [
-        platform_common.ToolchainInfo(
-            xcsigning_info = AppleXcsigningToolchainInfo(
-                signing_certificate = ctx.file.signing_certificate,
-            ),
-        ),
-        DefaultInfo(),
-    ]
-
-apple_xcsigning_toolchain = rule(
-    attrs = {
-        "signing_certificate": attr.label(
-            allow_single_file = True,
-            doc = """
-A `File` for the signing certificate that the toolchain should expose to bundling rules that
-support `xcsigningtool`. When unset the toolchain advertises no certificate, allowing rules to
-fall back to standard `codesign`-based signing.
-""",
-        ),
-    },
-    doc = """Provides a default `signing_certificate` to all bundling rules via `xcsigningtool`.
-
-Targets that do not set the `signing_certificate` attribute explicitly will pick up the certificate
-configured here when this toolchain is registered for `apple_xcsigning_toolchain_type`. The
-attribute on the target always takes precedence.
-""",
-    implementation = _apple_xcsigning_toolchain_impl,
-)
-
-def _signing_certificate_from_ctx(ctx):
-    """Resolves the active `signing_certificate` for a rule context.
-
-    The `signing_certificate` attribute on the target takes precedence; otherwise the value
-    advertised by a registered `apple_xcsigning_toolchain_type` toolchain (if any) is returned.
-    """
-    cert = getattr(ctx.file, "signing_certificate", None)
-    if cert:
-        return cert
-    toolchain = ctx.exec_groups[APPLE_XPLAT_EXEC_GROUP].toolchains[APPLE_XCSIGNING_TOOLCHAIN_TYPE]
-    if toolchain == None:
-        return None
-    return toolchain.xcsigning_info.signing_certificate
 
 # Define the loadable module that lists the exported symbols in this file.
 apple_toolchain_utils = struct(
@@ -403,6 +338,5 @@ apple_toolchain_utils = struct(
     get_mac_toolchain = _get_mac_toolchain,
     get_xplat_toolchain = _get_xplat_toolchain,
     get_xplat_exec_group = _get_xplat_exec_group,
-    signing_certificate_from_ctx = _signing_certificate_from_ctx,
     use_apple_exec_group_toolchain = _use_apple_exec_group_toolchain,
 )

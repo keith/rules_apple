@@ -210,7 +210,7 @@ def _macos_application_impl(ctx):
     )
     predeclared_outputs = ctx.outputs
     provisioning_profile = ctx.file.provisioning_profile
-    signing_certificate = apple_toolchain_utils.signing_certificate_from_ctx(ctx)
+    signing_certificate = ctx.file.signing_certificate
     resource_deps = ctx.attr.deps + ctx.attr.resources
     top_level_infoplists = resources.collect(
         attr = ctx.attr,
@@ -518,7 +518,7 @@ def _macos_bundle_impl(ctx):
     )
     predeclared_outputs = ctx.outputs
     provisioning_profile = ctx.file.provisioning_profile
-    signing_certificate = apple_toolchain_utils.signing_certificate_from_ctx(ctx)
+    signing_certificate = ctx.file.signing_certificate
     resource_deps = ctx.attr.deps + ctx.attr.resources
     top_level_infoplists = resources.collect(
         attr = ctx.attr,
@@ -769,7 +769,7 @@ def _macos_extension_impl(ctx):
     )
     predeclared_outputs = ctx.outputs
     provisioning_profile = ctx.file.provisioning_profile
-    signing_certificate = apple_toolchain_utils.signing_certificate_from_ctx(ctx)
+    signing_certificate = ctx.file.signing_certificate
     resource_deps = ctx.attr.deps + ctx.attr.resources
     top_level_infoplists = resources.collect(
         attr = ctx.attr,
@@ -1050,7 +1050,7 @@ def _macos_quick_look_plugin_impl(ctx):
     )
     predeclared_outputs = ctx.outputs
     provisioning_profile = ctx.file.provisioning_profile
-    signing_certificate = apple_toolchain_utils.signing_certificate_from_ctx(ctx)
+    signing_certificate = ctx.file.signing_certificate
     resource_deps = ctx.attr.deps + ctx.attr.resources
     top_level_infoplists = resources.collect(
         attr = ctx.attr,
@@ -1303,7 +1303,7 @@ def _macos_kernel_extension_impl(ctx):
     )
     predeclared_outputs = ctx.outputs
     provisioning_profile = ctx.file.provisioning_profile
-    signing_certificate = apple_toolchain_utils.signing_certificate_from_ctx(ctx)
+    signing_certificate = ctx.file.signing_certificate
     resource_deps = ctx.attr.deps + ctx.attr.resources
     top_level_infoplists = resources.collect(
         attr = ctx.attr,
@@ -1562,7 +1562,7 @@ def _macos_spotlight_importer_impl(ctx):
     )
     predeclared_outputs = ctx.outputs
     provisioning_profile = ctx.file.provisioning_profile
-    signing_certificate = apple_toolchain_utils.signing_certificate_from_ctx(ctx)
+    signing_certificate = ctx.file.signing_certificate
     resource_deps = ctx.attr.deps + ctx.attr.resources
     top_level_infoplists = resources.collect(
         attr = ctx.attr,
@@ -1807,7 +1807,7 @@ def _macos_xpc_service_impl(ctx):
     )
     predeclared_outputs = ctx.outputs
     provisioning_profile = ctx.file.provisioning_profile
-    signing_certificate = apple_toolchain_utils.signing_certificate_from_ctx(ctx)
+    signing_certificate = ctx.file.signing_certificate
     resource_deps = ctx.attr.deps + ctx.attr.resources
     top_level_infoplists = resources.collect(
         attr = ctx.attr,
@@ -2044,7 +2044,7 @@ def _macos_command_line_application_impl(ctx):
     )
     predeclared_outputs = ctx.outputs
     provisioning_profile = ctx.file.provisioning_profile
-    signing_certificate = apple_toolchain_utils.signing_certificate_from_ctx(ctx)
+    signing_certificate = ctx.file.signing_certificate
 
     link_result = linking_support.register_binary_linking_action(
         ctx,
@@ -2190,7 +2190,7 @@ def _macos_dylib_impl(ctx):
     )
     predeclared_outputs = ctx.outputs
     provisioning_profile = ctx.file.provisioning_profile
-    signing_certificate = apple_toolchain_utils.signing_certificate_from_ctx(ctx)
+    signing_certificate = ctx.file.signing_certificate
 
     link_result = linking_support.register_binary_linking_action(
         ctx,
@@ -2860,7 +2860,7 @@ def _macos_framework_impl(ctx):
     )
     predeclared_outputs = ctx.outputs
     provisioning_profile = ctx.file.provisioning_profile
-    signing_certificate = apple_toolchain_utils.signing_certificate_from_ctx(ctx)
+    signing_certificate = ctx.file.signing_certificate
     resource_deps = ctx.attr.deps + ctx.attr.resources
     signed_frameworks = []
     if codesigning_support.should_sign_bundles(
@@ -3141,7 +3141,7 @@ def _macos_dynamic_framework_impl(ctx):
     )
     predeclared_outputs = ctx.outputs
     provisioning_profile = ctx.file.provisioning_profile
-    signing_certificate = apple_toolchain_utils.signing_certificate_from_ctx(ctx)
+    signing_certificate = ctx.file.signing_certificate
     resource_deps = ctx.attr.deps + ctx.attr.resources
     top_level_infoplists = resources.collect(
         attr = ctx.attr,
@@ -3161,7 +3161,7 @@ def _macos_dynamic_framework_impl(ctx):
     signed_frameworks = []
     if codesigning_support.should_sign_bundles(
         provisioning_profile = ctx.file.provisioning_profile,
-        signing_certificate = apple_toolchain_utils.signing_certificate_from_ctx(ctx),
+        signing_certificate = ctx.file.signing_certificate,
         rule_descriptor = rule_descriptor,
         features = features,
     ):
@@ -3525,6 +3525,7 @@ def _macos_static_framework_impl(ctx):
         process_and_sign_template = apple_mac_toolchain_info.process_and_sign_template,
         rule_descriptor = rule_descriptor,
         rule_label = label,
+        signing_certificate = None,
     )
 
     return [

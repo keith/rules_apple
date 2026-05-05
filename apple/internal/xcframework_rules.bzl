@@ -815,6 +815,7 @@ def _apple_xcframework_impl(ctx):
             predeclared_outputs = overridden_predeclared_outputs,
             process_and_sign_template = apple_mac_toolchain_info.process_and_sign_template,
             provisioning_profile = None,
+            signing_certificate = None,
             rule_descriptor = rule_descriptor,
             rule_label = label,
         )

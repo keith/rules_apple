@@ -329,7 +329,7 @@ def _apple_test_bundle_impl(*, ctx, product_type):
     )
     predeclared_outputs = ctx.outputs
     provisioning_profile = ctx.file.provisioning_profile
-    signing_certificate = apple_toolchain_utils.signing_certificate_from_ctx(ctx)
+    signing_certificate = ctx.file.signing_certificate
     resource_deps = ctx.attr.deps + ctx.attr.resources
     top_level_infoplists = resources.collect(
         attr = ctx.attr,
@@ -503,6 +503,7 @@ def _apple_test_bundle_impl(*, ctx, product_type):
             label_name = label.name,
             platform_prerequisites = platform_prerequisites,
             provisioning_profile = provisioning_profile,
+            signing_certificate = signing_certificate,
             rule_descriptor = rule_descriptor,
             targets = ctx.attr.deps,
             targets_to_avoid = targets_to_avoid,

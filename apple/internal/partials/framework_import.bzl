@@ -237,7 +237,7 @@ def framework_import_partial(
         platform_prerequisites,
         provisioning_profile,
         rule_descriptor,
-        signing_certificate = None,
+        signing_certificate,
         targets,
         targets_to_avoid = []):
     """Constructor for the framework import file processing partial.

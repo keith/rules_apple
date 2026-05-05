@@ -485,7 +485,7 @@ def _bundle_post_process_and_sign(
         provisioning_profile,
         rule_descriptor,
         rule_label,
-        signing_certificate = None):
+        signing_certificate):
     """Bundles, post-processes and signs the files in partial_outputs.
 
     Args:
@@ -728,7 +728,7 @@ def _process(
         provisioning_profile = None,
         rule_descriptor,
         rule_label,
-        signing_certificate = None):
+        signing_certificate):
     """Processes a list of partials that provide the files to be bundled.
 
     Args:

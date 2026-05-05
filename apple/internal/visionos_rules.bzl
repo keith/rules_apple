@@ -201,7 +201,7 @@ Resolved Xcode is version {xcode_version}.
     )
     predeclared_outputs = ctx.outputs
     provisioning_profile = ctx.file.provisioning_profile
-    signing_certificate = apple_toolchain_utils.signing_certificate_from_ctx(ctx)
+    signing_certificate = ctx.file.signing_certificate
     resource_deps = ctx.attr.deps + ctx.attr.resources
     swift_dylib_dependencies = ctx.attr.extensions + ctx.attr.frameworks
     top_level_infoplists = resources.collect(
@@ -539,7 +539,7 @@ def _visionos_dynamic_framework_impl(ctx):
     )
     predeclared_outputs = ctx.outputs
     provisioning_profile = ctx.file.provisioning_profile
-    signing_certificate = apple_toolchain_utils.signing_certificate_from_ctx(ctx)
+    signing_certificate = ctx.file.signing_certificate
     resource_deps = ctx.attr.deps + ctx.attr.resources
     top_level_infoplists = resources.collect(
         attr = ctx.attr,
@@ -558,7 +558,7 @@ def _visionos_dynamic_framework_impl(ctx):
     signed_frameworks = []
     if codesigning_support.should_sign_bundles(
         provisioning_profile = ctx.file.provisioning_profile,
-        signing_certificate = apple_toolchain_utils.signing_certificate_from_ctx(ctx),
+        signing_certificate = ctx.file.signing_certificate,
         rule_descriptor = rule_descriptor,
         features = features,
     ):
@@ -837,7 +837,7 @@ def _visionos_framework_impl(ctx):
     )
     predeclared_outputs = ctx.outputs
     provisioning_profile = ctx.file.provisioning_profile
-    signing_certificate = apple_toolchain_utils.signing_certificate_from_ctx(ctx)
+    signing_certificate = ctx.file.signing_certificate
     resource_deps = ctx.attr.deps + ctx.attr.resources
     signed_frameworks = []
     if codesigning_support.should_sign_bundles(
@@ -1105,7 +1105,7 @@ def _visionos_extension_impl(ctx):
     )
     predeclared_outputs = ctx.outputs
     provisioning_profile = ctx.file.provisioning_profile
-    signing_certificate = apple_toolchain_utils.signing_certificate_from_ctx(ctx)
+    signing_certificate = ctx.file.signing_certificate
     resource_deps = ctx.attr.deps + ctx.attr.resources
     top_level_infoplists = resources.collect(
         attr = ctx.attr,
@@ -1475,6 +1475,7 @@ def _visionos_static_framework_impl(ctx):
         process_and_sign_template = apple_mac_toolchain_info.process_and_sign_template,
         rule_descriptor = rule_descriptor,
         rule_label = label,
+        signing_certificate = None,
     )
 
     return [
